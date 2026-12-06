@@ -162,8 +162,6 @@ def _uid(event_uuid: str, *parts: object) -> str:
 
 
 def _indicator(row: dict, case_tlp: str | None, ev: CaseEvent, row_no: int) -> None:
-    from helper.stix import detect_indicator_type  # same auto-detection as Kanvas' STIX export
-
     kind = _text(row.get("IndicatorType"))
     value = refang(_text(row.get("Indicator")))
     hashes = {}
@@ -177,6 +175,9 @@ def _indicator(row: dict, case_tlp: str | None, ev: CaseEvent, row_no: int) -> N
     if not value and not hashes:
         return
     if not kind:
+        # same auto-detection as Kanvas' STIX export; imported here because helper.stix needs pandas,
+        # which the CLI does not need for workbooks whose rows all have an IndicatorType
+        from helper.stix import detect_indicator_type
         kind = detect_indicator_type(value) if value else "FileName"
         if kind in ("SHA256", "SHA1", "MD5"):  # a bare hash in the Indicator column
             hashes.setdefault(kind.lower(), value.lower())
