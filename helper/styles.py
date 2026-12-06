@@ -363,6 +363,7 @@ TEXT_EDIT_KB_LIST_LIGHT = """
 TREE_VIEW_KB_STYLE = """
     QTreeView {
         background-color: #ffffff;
+        color: #212529;  /* explicit: dark desktop themes default to white text */
         alternate-background-color: #f8f9fa;
         selection-background-color: #007acc;
         selection-color: white;
@@ -414,6 +415,7 @@ FONT_KB_MONOSPACE = "Consolas, Courier New, Monaco, Menlo, DejaVu Sans Mono, Lib
 TREE_VIEW_EVENT_ID_STYLE = """
     QTreeView {
         background-color: #ffffff;
+        color: #212529;  /* explicit: dark desktop themes default to white text */
         alternate-background-color: #fafbfc;
         selection-background-color: #0078d4;
         selection-color: white;
@@ -465,6 +467,7 @@ TREE_VIEW_EVENT_ID_STYLE = """
 TREE_VIEW_MODERN_STYLE_TEMPLATE = """
         QTreeView {{
             background-color: #ffffff;
+            color: #212529;  /* explicit: dark desktop themes default to white text */
             alternate-background-color: #f8f9fa;
             selection-background-color: #007acc;
             selection-color: white;
@@ -584,6 +587,7 @@ TREE_VIEW_MODERN_STYLE_TEMPLATE = """
 TREE_VIEW_STANDARD_STYLE_TEMPLATE = """
         QTreeView {{
             background-color: #ffffff;
+            color: #212529;  /* explicit: dark desktop themes default to white text */
             alternate-background-color: #f8f9fa;
             selection-background-color: #007acc;
             selection-color: white;
