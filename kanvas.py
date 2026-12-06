@@ -283,6 +283,7 @@ class MainApp:
         self.connect_button("down_button_3", self.load_sheet)   
         self.connect_button("down_button_6", self.defang)     
         self.connect_button("down_button_7", self.handle_stix_export)
+        self.connect_button("down_button_10", self.handle_misp_push)
         self.connect_button("down_button_8", self.evidence_type_manager.show_add_evidence_type_dialog)
         self.connect_button("down_button_9", self.handle_add_system_type)
         self.connect_button("more_button", self.handle_more_button)
@@ -1252,6 +1253,96 @@ class MainApp:
                 f"Unexpected error during STIX export:\n{str(e)}"
             )
             self.logger.error(f"Unexpected STIX export error: {e}")
+
+    def handle_misp_push(self):
+        """Push the loaded case to MISP as one event (see helper/misp_push.py)."""
+        import html
+        from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+                                       QLabel, QLineEdit, QTextEdit, QVBoxLayout)
+        from helper import misp_push
+
+        if not self.check_excel_loaded():
+            return
+        try:
+            url, key = misp_push.resolve_settings()
+        except Exception as e:
+            QMessageBox.critical(self.window, "MISP Push", f"Cannot read the MISP settings:\n{e}")
+            return
+        if not url or not key:
+            QMessageBox.warning(self.window, "MISP Push",
+                                "Set 'MISP URL' and 'MISP API Key' in API Settings first.")
+            return
+        try:
+            case = misp_push.build_case_event(self.current_file_path)
+        except Exception as e:
+            self.logger.error(f"MISP push: cannot read the case: {e}")
+            QMessageBox.critical(self.window, "MISP Push", f"Cannot read the case workbook:\n{e}")
+            return
+
+        dialog = QDialog(self.window)
+        dialog.setWindowTitle("Push case to MISP")
+        dialog.setMinimumWidth(520)
+        layout = QVBoxLayout(dialog)
+        summary = QLabel(
+            f"<b>{html.escape(case.info)}</b><br>Target: {html.escape(url)}<br>"
+            f"{len(case.attributes)} attributes, {len(case.objects)} objects, "
+            f"{len(case.techniques)} ATT&amp;CK techniques, TLP {html.escape(case.tlp or 'none')}<br>"
+            "Pushing the same case again updates this event (no duplicates).")
+        summary.setWordWrap(True)
+        layout.addWidget(summary)
+        if case.warnings:
+            box = QTextEdit()
+            box.setReadOnly(True)
+            box.setPlainText("\n".join(case.warnings))
+            box.setMaximumHeight(110)
+            layout.addWidget(QLabel(f"{len(case.warnings)} warning(s):"))
+            layout.addWidget(box)
+        form = QFormLayout()
+        distribution = QComboBox()
+        distribution.addItems(["Your organisation only", "This community", "Connected communities", "All communities"])
+        analysis = QComboBox()
+        analysis.addItems(["Initial", "Ongoing", "Completed"])
+        analysis.setCurrentIndex(1)
+        extends = QLineEdit()
+        extends.setPlaceholderText("optional: UUID of an existing event this case extends")
+        verify_tls = QCheckBox("Verify the server's TLS certificate")
+        verify_tls.setChecked(misp_push.verify_tls_setting())
+        publish = QCheckBox("Publish after pushing")
+        form.addRow("Distribution:", distribution)
+        form.addRow("Analysis:", analysis)
+        form.addRow("Extends:", extends)
+        form.addRow("", verify_tls)
+        form.addRow("", publish)
+        layout.addLayout(form)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText("Push")
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec() != QDialog.Accepted:
+            return
+
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            result = misp_push.push_case(
+                case, url, key, verify_tls=verify_tls.isChecked(), distribution=distribution.currentIndex(),
+                analysis=analysis.currentIndex(), extends=extends.text().strip() or None,
+                publish=publish.isChecked())
+        except Exception as e:
+            QApplication.restoreOverrideCursor()
+            self.logger.error(f"MISP push failed: {e}")
+            QMessageBox.critical(self.window, "MISP Push", f"Push failed:\n{e}")
+            return
+        QApplication.restoreOverrideCursor()
+        self.logger.info(f"MISP push: {result.action} event {result.event_id} ({result.event_uuid})")
+        message = (f"Event {result.event_id} {result.action} on {url}\n"
+                   f"{result.attributes} attributes, {result.objects} objects, "
+                   f"{len(result.galaxies)} ATT&CK clusters, published: {'yes' if result.published else 'no'}\n"
+                   f"UUID {result.event_uuid}")
+        if result.unresolved_techniques:
+            message += ("\n\nNot in this MISP's ATT&CK galaxy: " + ", ".join(result.unresolved_techniques)
+                        + "\n(update the galaxies on the server, then push again)")
+        QMessageBox.information(self.window, "MISP Push", message)
 
     def show_stix_json_window(self, stix_bundle):
         import json

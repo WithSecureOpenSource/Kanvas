@@ -31,7 +31,9 @@ API_KEY_FIELDS = [
     "VT_API_KEY",
     "SHODEN_API_KEY",
     "OTX_API_KEY",
+    "MISP_URL",
     "MISP_API_KEY",
+    "MISP_VERIFY_TLS",
     "OpenCTI_API_KEY",
     "IPQS_API_KEY",
     "openAI_API_KEY",
@@ -48,7 +50,9 @@ API_SETTINGS_DISPLAY_FIELDS = [
     "VT_API_KEY",
     "SHODEN_API_KEY",
     "OTX_API_KEY",
+    "MISP_URL",
     "MISP_API_KEY",
+    "MISP_VERIFY_TLS",
     "OpenCTI_API_KEY",
     "IPQS_API_KEY",
     "openAI_API_KEY",
@@ -64,7 +68,13 @@ API_FIELD_LABELS = [
     ("OpenAI :", "openAI_API_KEY"),
     ("Anthropic :", "ANTHROPIC_API_KEY"),
     ("Have I Been Pwned :", "HIBP_API_KEY"),
+    ("MISP URL :", "MISP_URL"),
+    ("MISP API Key :", "MISP_API_KEY"),
+    ("MISP verify TLS (yes/no) :", "MISP_VERIFY_TLS"),
 ]
+
+# Settings that are not secrets: shown in clear text, no Show/Hide button
+PLAIN_TEXT_FIELDS = {"MISP_URL", "MISP_VERIFY_TLS"}
 
 
 def get_api_key(key_field):
@@ -158,7 +168,8 @@ def open_api_settings(parent_window, logger_instance, child_windows):
         scroll_layout.addWidget(label, row, 0)
         input_field = QLineEdit()
         input_field.setMinimumWidth(350)
-        input_field.setEchoMode(QLineEdit.Password)
+        secret = field_name not in PLAIN_TEXT_FIELDS
+        input_field.setEchoMode(QLineEdit.Password if secret else QLineEdit.Normal)
         original_value = current_settings.get(field_name, {}).get(
             "original", ""
         )
@@ -168,6 +179,9 @@ def open_api_settings(parent_window, logger_instance, child_windows):
                 current_settings[field_name]["masked"]
             )
         scroll_layout.addWidget(input_field, row, 1)
+        input_fields[field_name] = input_field
+        if not secret:
+            continue
         show_button = QPushButton("Show")
         show_button.setFixedWidth(60)
         show_button.setStyleSheet(styles.BUTTON_SHOW_PADDING)
@@ -187,7 +201,6 @@ def open_api_settings(parent_window, logger_instance, child_windows):
             make_toggle(input_field, show_button)
         )
         scroll_layout.addWidget(show_button, row, 2)
-        input_fields[field_name] = input_field
 
     scroll_area = QScrollArea()
     scroll_area.setWidgetResizable(True)

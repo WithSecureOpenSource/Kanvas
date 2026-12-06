@@ -64,6 +64,22 @@ SOD Spreadsheets/
 - 📌**MITRE D3FEND Mapping**: Helps map defense strategies based on the identified ATT&CK techniques. This is especially useful when responding to an incident from a defender’s perspective.
 - **V.E.R.I.S. Reporting**: Provides an interface to track VERIS data, which can be shared post-incident with various government entities and contribute to the Verizon Data Breach Report.
 
+### 🔗 **MISP Integration**
+
+- **Push to MISP**: Sends the whole case to a MISP instance as one event, not only the indicators:
+  - `Indicators` → attributes and objects (file objects keep SHA256, SHA1 and MD5), with Notes/Source as comments and per-row TLP tags. Defanged values are re-fanged first.
+  - `Case Info` → event title, TLP tag and threat level.
+  - `Timeline` → MITRE ATT&CK galaxy clusters (matched on the server by technique ID) and a Markdown event report with the timeline, systems, accounts and recommendations.
+- **Safe to repeat**: event and attribute UUIDs are derived from the case, so pushing again updates the event instead of duplicating it. The default distribution is *your organisation only*.
+
+```bash
+python -m helper.misp_push case.xlsx --dry-run          # preview, no network
+python -m helper.misp_push case.xlsx --url https://misp.example.org --key-file ~/.config/kanvas/misp.key --publish
+```
+
+>[!TIP]
+> The API key is read from a file (`--key-file` or `$KANVAS_MISP_KEY_FILE`, `chmod 600`), else from `MISP_API_KEY` in `helper/api.yaml`. It is never taken from the command line. Run `python -m helper.misp_push --help` for all options.
+
 ### 📝 **One-Click Report Generation**
 
 - 📌**HTML report**: The report is generated as a single, self-contained HTML file. All images are Base64-encoded and embedded directly within the document, so there’s no need to manage or share separate image files, just one HTML file is all you need.
