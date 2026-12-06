@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Kanvas runtime files (created in the working directory)
+/kanvas.db
+/kanvas.log
+/data/
+*.xlsx.lock
+
+# helper/api.yaml stays tracked (it is the settings template), but the API Settings window writes
+# your API keys into it. Keep local keys out of commits with:
+#   git update-index --skip-worktree helper/api.yaml
